@@ -4,7 +4,7 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { AppModule } from './../src/app.module';
 
-describe('AppController (e2e)', () => {
+describe('TaskFlow API (e2e)', () => {
   let app: INestApplication<App>;
 
   beforeEach(async () => {
@@ -16,11 +16,21 @@ describe('AppController (e2e)', () => {
     await app.init();
   });
 
-  it('/ (GET)', () => {
+  it('/users (GET) returns the available users', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/users')
       .expect(200)
-      .expect('Hello World!');
+      .expect('Content-Type', /json/)
+      .expect(({ body }) => {
+        expect(Array.isArray(body)).toBe(true);
+        for (const user of body) {
+          expect(user).toEqual(expect.objectContaining({
+            id: expect.any(Number),
+            name: expect.any(String),
+            email: expect.any(String),
+          }));
+        }
+      });
   });
 
   afterEach(async () => {

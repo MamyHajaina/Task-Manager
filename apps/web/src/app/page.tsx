@@ -72,8 +72,9 @@ export default function Home() {
       if (id !== undefined) {
         const currentTask = tasks.find((task) => task.id === id);
         if (!currentTask) throw new Error('Cette tâche n’existe plus. Actualisez le tableau.');
+        const statusChanged = Boolean(values.status && values.status !== currentTask.status);
 
-        if (values.status && values.status !== currentTask.status) {
+        if (statusChanged && values.status) {
           const updatedStatus = await updateTaskStatus(id, values.status);
           if (!updatedStatus) throw new Error('Une mise à jour du statut est déjà en cours.');
         }
@@ -83,7 +84,7 @@ export default function Home() {
 
         const fieldChanges = { title: values.title, description: values.description, priority: values.priority };
         await updateTask(id, fieldChanges);
-        notify('La tâche a bien été mise à jour.');
+        notify(statusChanged ? 'Le statut de la tâche a été mis à jour.' : 'La tâche a bien été mise à jour.');
       } else {
         await addTask(values);
         notify('La tâche a bien été créée.');

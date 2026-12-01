@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
 import { useTaskStore } from '@/stores/task-store';
+import { validateTaskTitle } from '@/lib/task-validation';
 import { priorityLabels, statusLabels, taskPriorities, taskStatuses, type CreateTaskInput, type Task, type TaskPriority, type TaskStatus } from '@/types/task';
 
 type TaskModalProps = {
@@ -50,8 +51,9 @@ function TaskModalForm({ task, initialStatus, isSaving, onClose, onSave }: TaskM
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const cleanTitle = title.trim();
-    if (!cleanTitle) {
-      setError('Le titre de la tâche est obligatoire.');
+    const validationError = validateTaskTitle(title);
+    if (validationError) {
+      setError(validationError);
       return;
     }
     await onSave({ title: cleanTitle, description: description.trim(), status, priority, assigneeId }, task?.id);
@@ -65,7 +67,7 @@ function TaskModalForm({ task, initialStatus, isSaving, onClose, onSave }: TaskM
           <button type="button" className="modal-close" aria-label="Fermer" onClick={onClose} disabled={isSaving}><X size={19} /></button>
         </div>
         <form onSubmit={handleSubmit}>
-          <label className="form-field"><span>Titre <i>*</i></span><input autoFocus value={title} onChange={(event) => { setTitle(event.target.value); setError(''); }} placeholder="Ex. Préparer la présentation" maxLength={200} aria-invalid={Boolean(error)} disabled={isSaving} /><small>{error || 'Donnez un nom clair et concis à votre tâche.'}</small></label>
+          <label className="form-field"><span>Titre <i>*</i></span><input autoFocus required value={title} onChange={(event) => { setTitle(event.target.value); setError(''); }} placeholder="Ex. Préparer la présentation" maxLength={200} aria-invalid={Boolean(error)} aria-describedby="task-title-hint" disabled={isSaving} /><small id="task-title-hint" role={error ? 'alert' : undefined}>{error || 'Donnez un nom clair et concis à votre tâche.'}</small></label>
           <label className="form-field"><span>Description <em>Facultatif</em></span><textarea value={description} onChange={(event) => setDescription(event.target.value)} placeholder="Ajoutez quelques détails utiles..." rows={3} maxLength={5000} disabled={isSaving} /></label>
           <div className="form-grid">
             <label className="form-field"><span>Priorité</span><span className="form-select"><select value={priority} onChange={(event) => setPriority(event.target.value as TaskPriority)} disabled={isSaving}>{taskPriorities.map((value) => <option value={value} key={value}>{priorityLabels[value]}</option>)}</select><ChevronDown size={15} /></span></label>

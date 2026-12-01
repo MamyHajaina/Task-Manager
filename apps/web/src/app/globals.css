@@ -113,8 +113,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .page-heading { flex-wrap: wrap; gap: 12px; padding-bottom: 16px; }
   .heading-side { width: 100%; justify-content: space-between; }
   .heading-progress { width: 130px; }
-  .kanban-board { gap: 10px; }
-  .kanban-column { padding: 11px 8px; }
+  .kanban-board { margin: 0 -28px; padding: 0 28px 8px; grid-auto-columns: minmax(270px, 42vw); grid-auto-flow: column; grid-template-columns: unset; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+  .kanban-column { padding: 11px 8px; scroll-snap-align: start; }
   .task-card { padding: 10px 9px 9px; }
   .task-date { font-size: 0; gap: 0; }
   .task-date svg { width: 14px; height: 14px; }
@@ -126,12 +126,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .breadcrumb { min-height: 47px; }
   .header-actions { top: 8px; right: 18px; }
   .header-actions .header-divider, .header-actions .avatar, .header-chevron { display: none; }
+  .page-heading > div:first-child { width: 100%; }
   .page-heading { min-height: 0; gap: 13px; padding: 0 0 14px; }
   .page-heading h1 { font-size: 24px; }
   .page-heading p { max-width: 215px; font-size: 10px; }
   .heading-eyebrow { font-size: 8px; }
-  .heading-side { gap: 8px; }
-  .heading-summary { flex: 1; justify-content: space-between; gap: 7px; padding: 7px 9px; }
+  .heading-side { width: 100%; flex-direction: column; align-items: stretch; gap: 8px; }
+  .heading-summary { width: 100%; flex: 0 0 auto; justify-content: space-between; gap: 7px; padding: 7px 9px; }
   .heading-summary-label { display: none; }
   .heading-stat { flex-direction: column; align-items: flex-start; gap: 2px; }
   .heading-stat strong { font-size: 12px; }
@@ -140,13 +141,13 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .heading-progress { width: 70px; gap: 4px; }
   .heading-progress span { font-size: 8px; }
   .heading-progress strong { font-size: 9px; }
-  .heading-create { min-height: 36px; padding: 0 9px; gap: 5px; font-size: 9px; white-space: nowrap; }
+  .heading-create { width: 100%; min-height: 44px; padding: 0 9px; gap: 5px; font-size: 9px; white-space: nowrap; }
   .heading-create svg { width: 15px; }
   .toolbar { min-height: 0; padding: 11px 0 13px; flex-wrap: wrap; gap: 8px; }
-  .search-control { width: 100%; height: 37px; order: -2; }
+  .search-control { width: 100%; height: 44px; order: -2; }
   .toolbar-divider, .filter-control, .toolbar-grow, .team-avatars { display: none; }
-  .assignee-filter { width: calc(50% - 4px); height: 35px; }
-  .status-filter { width: calc(50% - 4px); height: 35px; }
+  .assignee-filter { width: calc(50% - 4px); height: 44px; }
+  .status-filter { width: calc(50% - 4px); height: 44px; }
   .board-wrap { padding: 23px 14px 15px; }
   .board-summary { margin-bottom: 12px; }
   .board-summary-title { font-size: 11px; }
@@ -155,6 +156,9 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .kanban-board { margin: 0 -14px; padding: 0 14px 8px; grid-auto-columns: minmax(255px, 80vw); grid-auto-flow: column; grid-template-columns: unset; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
   .kanban-column { padding: 13px 11px; scroll-snap-align: start; }
   .task-card { padding: 12px; }
+  .card-actions { opacity: 1; }
+  .card-actions button { width: 34px; height: 34px; }
+  .column-title-row .column-add { width: 34px; height: 34px; }
   .task-card h3 { font-size: 11px; }
   .task-description { font-size: 9px; }
   .task-date { font-size: 8px; gap: 4px; }
@@ -162,60 +166,17 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .page-footer { min-height: 38px; margin: 0 14px; font-size: 8px; }
   .page-footer > span:last-child { display: none; }
   .task-modal { padding: 20px 17px; }
+  .form-field input, .form-field textarea { min-height: 44px; }
+  .form-field textarea { min-height: 96px; }
+  .form-select { min-height: 44px; }
+  .form-select select { min-height: 42px; }
   .modal-header h2 { font-size: 18px; }
   .modal-header p { max-width: 260px; line-height: 1.5; }
   .form-grid { gap: 9px; }
   .form-field { margin-bottom: 13px; }
   .modal-footer { margin-top: 17px; }
+  .modal-footer .primary-button, .secondary-button { min-height: 44px; }
+  .modal-close, .icon-button { width: 44px; height: 44px; }
   .toast { right: 12px; bottom: 72px; left: 12px; justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
-@media (max-width: 680px) {
-  .app-shell { display: block; }
-  .top-header { padding: 0 18px; }
-  .breadcrumb { min-height: 47px; }
-  .header-actions { top: 8px; right: 18px; }
-  .header-actions .header-divider, .header-actions .avatar, .header-chevron { display: none; }
-  .page-heading { min-height: 0; gap: 13px; padding: 0 0 14px; }
-  .page-heading h1 { font-size: 24px; }
-  .page-heading p { max-width: 215px; font-size: 10px; }
-  .heading-eyebrow { font-size: 8px; }
-  .heading-side { gap: 8px; }
-  .heading-summary { flex: 1; justify-content: space-between; gap: 7px; padding: 7px 9px; }
-  .heading-summary-label { display: none; }
-  .heading-stat { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .heading-stat strong { font-size: 12px; }
-  .heading-stat span { font-size: 8px; }
-  .heading-summary-divider { height: 24px; }
-  .heading-progress { width: 70px; gap: 4px; }
-  .heading-progress span { font-size: 8px; }
-  .heading-progress strong { font-size: 9px; }
-  .heading-create { min-height: 36px; padding: 0 9px; gap: 5px; font-size: 9px; white-space: nowrap; }
-  .heading-create svg { width: 15px; }
-  .toolbar { min-height: 0; padding: 11px 0 13px; flex-wrap: wrap; gap: 8px; }
-  .search-control { width: 100%; height: 37px; order: -2; }
-  .toolbar-divider, .filter-control, .toolbar-grow, .team-avatars { display: none; }
-  .assignee-filter { width: calc(50% - 4px); height: 35px; }
-  .status-filter { width: calc(50% - 4px); height: 35px; }
-  .board-wrap { padding: 23px 14px 15px; }
-  .board-summary { margin-bottom: 12px; }
-  .board-summary-title { font-size: 11px; }
-  .board-summary-subtitle, .board-updated { font-size: 8px; }
-  .board-updated { display: none; }
-  .kanban-board { margin: 0 -14px; padding: 0 14px 8px; grid-auto-columns: minmax(255px, 80vw); grid-auto-flow: column; grid-template-columns: unset; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: thin; }
-  .kanban-column { padding: 13px 11px; scroll-snap-align: start; }
-  .task-card { padding: 12px; }
-  .task-card h3 { font-size: 11px; }
-  .task-description { font-size: 9px; }
-  .task-date { font-size: 8px; gap: 4px; }
-  .task-date svg { width: 13px; height: 13px; }
-  .page-footer { min-height: 38px; margin: 0 14px; font-size: 8px; }
-  .page-footer > span:last-child { display: none; }
-  .task-modal { padding: 20px 17px; }
-  .modal-header h2 { font-size: 18px; }
-  .modal-header p { max-width: 260px; line-height: 1.5; }
-  .form-grid { gap: 9px; }
-  .form-field { margin-bottom: 13px; }
-  .modal-footer { margin-top: 17px; }
-  .toast { right: 12px; bottom: 72px; left: 12px; justify-content: center; }
-}

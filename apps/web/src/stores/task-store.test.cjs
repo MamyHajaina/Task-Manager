@@ -21,6 +21,7 @@ const tasks = [
   { id: 101, title: 'Planifier le projet', description: null, status: 'TODO', priority: 'HIGH', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' },
   { id: 102, title: 'Préparer les maquettes', description: null, status: 'TODO', priority: 'MEDIUM', assigneeId: 4, createdAt: '2026-12-01T09:00:00.000Z' },
   { id: 103, title: 'Finaliser le rapport', description: null, status: 'IN_PROGRESS', priority: 'LOW', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' },
+  { id: 104, title: 'Envoyer le compte rendu', description: null, status: 'DONE', priority: 'LOW', assigneeId: null, createdAt: '2026-12-01T09:00:00.000Z' },
 ];
 const users = [{ id: 1, name: 'Alice Martin', email: 'alice@example.test' }];
 const createdTask = { id: 201, title: 'Préparer la revue', description: null, status: 'TODO', priority: 'MEDIUM', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' };
@@ -54,12 +55,34 @@ function resetStore() {
   store.setLoading(false);
 }
 
+test('initialise le store sans données fictives', () => {
+  const state = useTaskStore.getState();
+  assert.deepEqual(state.tasks, []);
+  assert.deepEqual(state.users, []);
+  assert.equal(state.isLoading, true);
+  assert.equal(state.error, null);
+  assert.equal(state.statusFilter, 'ALL');
+  assert.equal(state.assigneeFilter, 'ALL');
+});
+
 test('charge utilisateurs et tâches via les services API', async () => {
   resetStore();
   useTaskStore.getState().setTasks([]);
   await useTaskStore.getState().loadData();
   assert.equal(useTaskStore.getState().tasks.length, tasks.length);
   assert.deepEqual(useTaskStore.getState().users, users);
+});
+
+test('enregistre une erreur de chargement sans remplacer les données par des mocks', async () => {
+  resetStore();
+  useTaskStore.getState().setTasks([]);
+  const originalGetUsers = userService.getUsers;
+  userService.getUsers = async () => { throw new Error('API indisponible'); };
+  await assert.rejects(useTaskStore.getState().loadData(), /API indisponible/);
+  assert.equal(useTaskStore.getState().error, 'API indisponible');
+  assert.equal(useTaskStore.getState().isLoading, false);
+  assert.deepEqual(useTaskStore.getState().tasks, []);
+  userService.getUsers = originalGetUsers;
 });
 
 test('ajoute une tâche créée par le backend au store', async () => {
@@ -74,6 +97,14 @@ test('remplace les champs avec la réponse de modification du backend', async ()
   await useTaskStore.getState().updateTask(101, { title: 'Titre mis à jour' });
   assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.title, 'Titre mis à jour');
   assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 102)?.title, tasks[1].title);
+});
+
+test('assigne ou désassigne la tâche depuis la réponse API', async () => {
+  resetStore();
+  await useTaskStore.getState().assignTask(101, null);
+  assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.assigneeId, null);
+  await useTaskStore.getState().assignTask(101, 4);
+  assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.assigneeId, 4);
 });
 
 test('ne retire la tâche du store qu’après confirmation de suppression', async () => {
@@ -114,6 +145,24 @@ test('restaure le statut initial après un échec et ignore les doublons', async
   await assert.rejects(pending, /Échec API/);
   assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.status, 'TODO');
   assert.deepEqual(useTaskStore.getState().pendingStatusIds, []);
+});
+
+test('recherche par titre sans dépendre de la casse', () => {
+  resetStore();
+  useTaskStore.getState().setSearch('MAQUETTES');
+  assert.deepEqual(selectFilteredTasks(useTaskStore.getState()).map((task) => task.id), [102]);
+});
+
+test('filtre par statut', () => {
+  resetStore();
+  useTaskStore.getState().setStatusFilter('DONE');
+  assert.deepEqual(selectFilteredTasks(useTaskStore.getState()).map((task) => task.id), [104]);
+});
+
+test('filtre par utilisateur assigné', () => {
+  resetStore();
+  useTaskStore.getState().setAssigneeFilter('4');
+  assert.deepEqual(selectFilteredTasks(useTaskStore.getState()).map((task) => task.id), [102]);
 });
 
 test('combine la recherche, le statut et l’utilisateur assigné', () => {
