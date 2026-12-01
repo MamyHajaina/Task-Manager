@@ -9,7 +9,7 @@ TaskFlow est une application de gestion de tâches Kanban développée pour un t
 - NestJS et TypeScript pour l’API REST.
 - Prisma et SQLite pour la persistance.
 - Jest et Supertest pour les tests backend.
-- `node:test` pour les tests frontend du store et le rendu serveur des composants; aucun framework DOM frontend n’est installé.
+- Vitest et Testing Library pour les tests frontend du store et des composants React.
 
 ## Organisation
 
@@ -20,6 +20,10 @@ apps/
 ```
 
 Les services du frontend centralisent les routes REST. Le store charge les tâches et utilisateurs de l’API; il n’utilise pas de données fictives en cas d’erreur. Les filtres sont appliqués dans le navigateur. Le changement de statut met à jour l’affichage immédiatement et restaure l’ancien statut si l’API échoue.
+
+## Organisation du frontend
+
+Le frontend est découpé par responsabilité : `components/` regroupe l’interface réutilisable et les interactions, `services/` centralise les appels HTTP, `stores/` porte les données client et les actions Zustand, `types/` aligne les contrats TypeScript sur l’API, et `lib/` contient les utilitaires partagés. La page assemble ces composants sans dupliquer leur logique. Les filtres sont calculés par un sélecteur à partir des tâches et filtres du store; les données filtrées ne sont pas stockées séparément. La modale est également pilotée par Zustand pour rendre son état accessible à l’ensemble de l’interface.
 
 ## Prérequis
 
@@ -108,6 +112,7 @@ npm run build
 npm run lint
 
 # Frontend, depuis apps/web
+npm test
 npm run test:frontend
 npm run test:store
 npm run lint
@@ -115,7 +120,7 @@ npm exec tsc -- --noEmit
 npm run build
 ```
 
-Les tests frontend utilisent le runner Node intégré au lieu d’ajouter Jest, Vitest ou une dépendance DOM au projet. `test:frontend` regroupe les tests du store et les vérifications de rendu statique des composants.
+Les tests frontend Vitest couvrent les actions et sélecteurs du store, les colonnes Kanban, les états visibles, et la validation et soumission du formulaire via Testing Library.
 
 ## Fonctionnalités
 
@@ -123,6 +128,7 @@ Les tests frontend utilisent le runner Node intégré au lieu d’ajouter Jest, 
 - Chargement des tâches et des utilisateurs depuis l’API.
 - Création, modification, suppression, assignation et désassignation de tâches.
 - Mise à jour optimiste du statut avec rollback en cas d’échec API.
+- Confirmation avant suppression d’une tâche.
 - Recherche par titre et filtres combinables par statut et utilisateur assigné.
 - États de chargement, erreur avec nouvelle tentative, liste vide et résultats de recherche vides.
 - Modale de création et de modification avec validation du titre.

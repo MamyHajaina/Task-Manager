@@ -7,8 +7,10 @@
     "build": "next build --webpack",
     "start": "next start",
     "lint": "eslint",
-    "test:store": "node --test src/stores/task-store.test.cjs",
-    "test:frontend": "node --test src/stores/task-store.test.cjs src/components/kanban/KanbanBoard.test.cjs"
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:store": "vitest run src/stores/task-store.test.ts",
+    "test:frontend": "vitest run"
   },
   "dependencies": {
     "axios": "^1.21.1",
@@ -20,12 +22,18 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "jsdom": "^29.1.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite-tsconfig-paths": "^6.1.1",
+    "vitest": "^5.1.2"
   }
 }

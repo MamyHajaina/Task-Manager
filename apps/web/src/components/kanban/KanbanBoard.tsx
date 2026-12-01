@@ -16,7 +16,7 @@ export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
   const tasks = useTaskStore(useShallow(selectFilteredTasks));
   const isLoading = useTaskStore((state) => state.isLoading);
   const error = useTaskStore((state) => state.error);
-  const loadData = useTaskStore((state) => state.loadData);
+  const fetchTasks = useTaskStore((state) => state.fetchTasks);
   const hasActiveFilters = useTaskStore((state) => Boolean(
     state.search || state.statusFilter !== 'ALL' || state.assigneeFilter !== 'ALL',
   ));
@@ -33,7 +33,7 @@ export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
       {showInitialLoading ? (
         <div className="board-empty" role="status"><span className="board-empty-icon"><RefreshCw size={21} className="animate-spin" /></span><h2>Chargement des tâches</h2><p>Récupération des tâches et des utilisateurs…</p></div>
       ) : showInitialError ? (
-        <div className="board-empty" role="alert"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Connexion à l’API impossible</h2><p>{error}</p><button type="button" className="primary-button" onClick={() => { void loadData().catch(() => undefined); }}>Réessayer</button></div>
+        <div className="board-empty" role="alert"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Connexion à l’API impossible</h2><p>{error}</p><button type="button" className="primary-button" onClick={() => { void fetchTasks().catch(() => undefined); }}>Réessayer</button></div>
       ) : noMatchingTasks ? (
         <div className="board-empty"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Aucun résultat</h2><p>Essayez de modifier vos filtres ou votre recherche.</p></div>
       ) : tasks.length === 0 ? (

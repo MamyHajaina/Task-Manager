@@ -14,14 +14,20 @@ export type TaskState = {
   isLoading: boolean;
   error: string | null;
   pendingStatusIds: number[];
+  isTaskModalOpen: boolean;
+  editingTaskId: number | null;
+  newTaskStatus: TaskStatus;
   setTasks: (tasks: Task[]) => void;
   setUsers: (users: User[]) => void;
-  loadData: () => Promise<void>;
+  fetchTasks: () => Promise<void>;
   addTask: (data: CreateTaskInput) => Promise<Task>;
   updateTask: (id: number, changes: UpdateTaskInput) => Promise<Task>;
   deleteTask: (id: number) => Promise<void>;
-  updateTaskStatus: (id: number, status: TaskStatus) => Promise<Task | null>;
+  moveTask: (id: number, status: TaskStatus) => Promise<Task | null>;
   assignTask: (id: number, assigneeId: number | null) => Promise<Task>;
+  openCreateModal: (status?: TaskStatus) => void;
+  openEditModal: (taskId: number) => void;
+  closeTaskModal: () => void;
   setSearch: (search: string) => void;
   setStatusFilter: (status: TaskStatus | 'ALL') => void;
   setAssigneeFilter: (assigneeId: string | 'ALL') => void;
@@ -44,11 +50,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
   isLoading: true,
   error: null,
   pendingStatusIds: [],
+  isTaskModalOpen: false,
+  editingTaskId: null,
+  newTaskStatus: 'TODO',
 
   setTasks: (tasks) => set({ tasks }),
   setUsers: (users) => set({ users }),
 
-  loadData: () => {
+  fetchTasks: () => {
     if (initialLoad) return initialLoad;
 
     set({ isLoading: true, error: null });
@@ -83,7 +92,7 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set((state) => ({ tasks: state.tasks.filter((task) => task.id !== id) }));
   },
 
-  updateTaskStatus: async (id, status) => {
+  moveTask: async (id, status) => {
     const task = get().tasks.find((item) => item.id === id);
     if (!task || get().pendingStatusIds.includes(id)) return null;
     if (task.status === status) return task;
@@ -113,6 +122,14 @@ export const useTaskStore = create<TaskState>((set, get) => ({
     set((state) => ({ tasks: replaceTask(state.tasks, task) }));
     return task;
   },
+
+  openCreateModal: (newTaskStatus = 'TODO') => set({
+    isTaskModalOpen: true,
+    editingTaskId: null,
+    newTaskStatus,
+  }),
+  openEditModal: (editingTaskId) => set({ isTaskModalOpen: true, editingTaskId }),
+  closeTaskModal: () => set({ isTaskModalOpen: false, editingTaskId: null }),
 
   setSearch: (search) => set({ search }),
   setStatusFilter: (statusFilter) => set({ statusFilter }),

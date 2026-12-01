@@ -13,15 +13,19 @@ type Toast = { kind: 'success' | 'error'; message: string };
 
 export default function Home() {
   const tasks = useTaskStore((state) => state.tasks);
-  const loadData = useTaskStore((state) => state.loadData);
+  const fetchTasks = useTaskStore((state) => state.fetchTasks);
   const addTask = useTaskStore((state) => state.addTask);
   const updateTask = useTaskStore((state) => state.updateTask);
-  const updateTaskStatus = useTaskStore((state) => state.updateTaskStatus);
+  const moveTask = useTaskStore((state) => state.moveTask);
   const assignTask = useTaskStore((state) => state.assignTask);
   const deleteTaskFromStore = useTaskStore((state) => state.deleteTask);
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState<Task | null>(null);
-  const [newTaskStatus, setNewTaskStatus] = useState<TaskStatus>('TODO');
+  const isTaskModalOpen = useTaskStore((state) => state.isTaskModalOpen);
+  const editingTaskId = useTaskStore((state) => state.editingTaskId);
+  const newTaskStatus = useTaskStore((state) => state.newTaskStatus);
+  const openCreateModal = useTaskStore((state) => state.openCreateModal);
+  const openEditModal = useTaskStore((state) => state.openEditModal);
+  const closeTaskModal = useTaskStore((state) => state.closeTaskModal);
+  const editingTask = tasks.find((task) => task.id === editingTaskId) ?? null;
   const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -29,8 +33,8 @@ export default function Home() {
   const savingRef = useRef(false);
 
   useEffect(() => {
-    void loadData().catch(() => undefined);
-  }, [loadData]);
+    void fetchTasks().catch(() => undefined);
+  }, [fetchTasks]);
 
   const notify = useCallback((message: string, kind: Toast['kind'] = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -54,14 +58,11 @@ export default function Home() {
   }, []);
 
   function openCreate(status: TaskStatus = 'TODO') {
-    setEditingTask(null);
-    setNewTaskStatus(status);
-    setModalOpen(true);
+    openCreateModal(status);
   }
 
   function openEdit(task: Task) {
-    setEditingTask(task);
-    setModalOpen(true);
+    openEditModal(task.id);
   }
 
   async function saveTask(values: CreateTaskInput, id?: number): Promise<void> {
@@ -75,7 +76,7 @@ export default function Home() {
         const statusChanged = Boolean(values.status && values.status !== currentTask.status);
 
         if (statusChanged && values.status) {
-          const updatedStatus = await updateTaskStatus(id, values.status);
+          const updatedStatus = await moveTask(id, values.status);
           if (!updatedStatus) throw new Error('Une mise à jour du statut est déjà en cours.');
         }
         if (values.assigneeId !== undefined && values.assigneeId !== currentTask.assigneeId) {
@@ -89,8 +90,7 @@ export default function Home() {
         await addTask(values);
         notify('La tâche a bien été créée.');
       }
-      setModalOpen(false);
-      setEditingTask(null);
+      closeTaskModal();
     } catch (error) {
       notify(getApiErrorMessage(error), 'error');
     } finally {
@@ -100,6 +100,7 @@ export default function Home() {
   }
 
   async function deleteTask(task: Task): Promise<void> {
+    if (!window.confirm(`Supprimer « ${task.title} » ? Cette action est irréversible.`)) return;
     if (deletingIds.current.has(task.id)) return;
     deletingIds.current.add(task.id);
     try {
@@ -131,7 +132,7 @@ export default function Home() {
         />
         <footer className="page-footer"><span>© 2026 TaskFlow</span><span className="footer-status"><i /> Tout est à jour</span><span>Fait avec soin pour votre équipe</span></footer>
       </div>
-      <TaskModal open={modalOpen} task={editingTask} initialStatus={newTaskStatus} isSaving={isSaving} onClose={() => { if (!isSaving) { setModalOpen(false); setEditingTask(null); } }} onSave={saveTask} />
+      <TaskModal open={isTaskModalOpen} task={editingTask} initialStatus={newTaskStatus} isSaving={isSaving} onClose={() => { if (!isSaving) closeTaskModal(); }} onSave={saveTask} />
       {toast && <div className={`toast toast-${toast.kind}`} role="status"><span>{toast.kind === 'success' ? <Check size={16} /> : <CircleX size={16} />}</span>{toast.message}</div>}
     </main>
   );
