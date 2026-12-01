@@ -17,50 +17,103 @@ require.extensions['.ts'] = (module, filename) => {
   module._compile(outputText, filename);
 };
 
-const { initialTasks } = require('../lib/mock-data.ts');
+const tasks = [
+  { id: 101, title: 'Planifier le projet', description: null, status: 'TODO', priority: 'HIGH', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' },
+  { id: 102, title: 'Préparer les maquettes', description: null, status: 'TODO', priority: 'MEDIUM', assigneeId: 4, createdAt: '2026-12-01T09:00:00.000Z' },
+  { id: 103, title: 'Finaliser le rapport', description: null, status: 'IN_PROGRESS', priority: 'LOW', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' },
+];
+const users = [{ id: 1, name: 'Alice Martin', email: 'alice@example.test' }];
+const createdTask = { id: 201, title: 'Préparer la revue', description: null, status: 'TODO', priority: 'MEDIUM', assigneeId: 1, createdAt: '2026-12-01T09:00:00.000Z' };
+let serviceTasks;
+
+const taskService = {
+  getTasks: async () => serviceTasks,
+  getTaskById: async (id) => serviceTasks.find((task) => task.id === id),
+  createTask: async (data) => ({ ...createdTask, ...data }),
+  updateTask: async (id, changes) => ({ ...serviceTasks.find((task) => task.id === id), ...changes }),
+  updateTaskStatus: async (id, status) => ({ ...serviceTasks.find((task) => task.id === id), status }),
+  assignTask: async (id, assigneeId) => ({ ...serviceTasks.find((task) => task.id === id), assigneeId }),
+  deleteTask: async () => undefined,
+};
+const userService = { getUsers: async () => users };
+
+require.cache[require.resolve('../services/task-service.ts')] = { exports: { taskService } };
+require.cache[require.resolve('../services/user-service.ts')] = { exports: { userService } };
+
 const { selectFilteredTasks, useTaskStore } = require('./task-store.ts');
 
-const newTask = {
-  id: 201,
-  title: 'Préparer la revue',
-  description: null,
-  status: 'TODO',
-  priority: 'MEDIUM',
-  assigneeId: 1,
-  createdAt: '2026-12-01T09:00:00.000Z',
-};
-
 function resetStore() {
+  serviceTasks = structuredClone(tasks);
   const store = useTaskStore.getState();
-  store.setTasks(initialTasks);
+  store.setTasks(structuredClone(tasks));
+  store.setUsers(users);
   store.setSearch('');
   store.setStatusFilter('ALL');
   store.setAssigneeFilter('ALL');
+  store.setError(null);
+  store.setLoading(false);
 }
 
-test('ajoute une tâche au store', () => {
+test('charge utilisateurs et tâches via les services API', async () => {
   resetStore();
-  useTaskStore.getState().addTask(newTask);
-  assert.equal(useTaskStore.getState().tasks[0].id, newTask.id);
+  useTaskStore.getState().setTasks([]);
+  await useTaskStore.getState().loadData();
+  assert.equal(useTaskStore.getState().tasks.length, tasks.length);
+  assert.deepEqual(useTaskStore.getState().users, users);
 });
 
-test('modifie les champs de la tâche ciblée', () => {
+test('ajoute une tâche créée par le backend au store', async () => {
   resetStore();
-  useTaskStore.getState().updateTask(101, { title: 'Titre mis à jour' });
+  const added = await useTaskStore.getState().addTask({ title: createdTask.title, priority: createdTask.priority });
+  assert.equal(added.id, createdTask.id);
+  assert.equal(useTaskStore.getState().tasks[0].id, createdTask.id);
+});
+
+test('remplace les champs avec la réponse de modification du backend', async () => {
+  resetStore();
+  await useTaskStore.getState().updateTask(101, { title: 'Titre mis à jour' });
   assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.title, 'Titre mis à jour');
-  assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 102)?.title, initialTasks[1].title);
+  assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 102)?.title, tasks[1].title);
 });
 
-test('supprime une tâche et met à jour la liste', () => {
+test('ne retire la tâche du store qu’après confirmation de suppression', async () => {
   resetStore();
-  useTaskStore.getState().deleteTask(101);
+  const originalDelete = taskService.deleteTask;
+  taskService.deleteTask = async () => { throw new Error('API indisponible'); };
+  await assert.rejects(useTaskStore.getState().deleteTask(101), /API indisponible/);
+  assert.equal(useTaskStore.getState().tasks.some((task) => task.id === 101), true);
+  taskService.deleteTask = originalDelete;
+  await useTaskStore.getState().deleteTask(101);
   assert.equal(useTaskStore.getState().tasks.some((task) => task.id === 101), false);
 });
 
-test('change le statut d’une tâche', () => {
+test('met le statut à jour immédiatement et accepte la confirmation API', async () => {
   resetStore();
-  useTaskStore.getState().updateTaskStatus(101, 'DONE');
+  let resolveRequest;
+  taskService.updateTaskStatus = () => new Promise((resolve) => { resolveRequest = resolve; });
+  const pending = useTaskStore.getState().updateTaskStatus(101, 'DONE');
   assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.status, 'DONE');
+  assert.deepEqual(useTaskStore.getState().pendingStatusIds, [101]);
+  resolveRequest({ ...tasks[0], status: 'DONE' });
+  await pending;
+  assert.deepEqual(useTaskStore.getState().pendingStatusIds, []);
+});
+
+test('restaure le statut initial après un échec et ignore les doublons', async () => {
+  resetStore();
+  let rejectRequest;
+  let requestCount = 0;
+  taskService.updateTaskStatus = () => {
+    requestCount += 1;
+    return new Promise((_, reject) => { rejectRequest = reject; });
+  };
+  const pending = useTaskStore.getState().updateTaskStatus(101, 'DONE');
+  assert.equal(await useTaskStore.getState().updateTaskStatus(101, 'IN_PROGRESS'), null);
+  assert.equal(requestCount, 1);
+  rejectRequest(new Error('Échec API'));
+  await assert.rejects(pending, /Échec API/);
+  assert.equal(useTaskStore.getState().tasks.find((task) => task.id === 101)?.status, 'TODO');
+  assert.deepEqual(useTaskStore.getState().pendingStatusIds, []);
 });
 
 test('combine la recherche, le statut et l’utilisateur assigné', () => {

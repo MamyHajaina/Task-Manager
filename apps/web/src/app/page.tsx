@@ -2,27 +2,35 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, CircleX } from 'lucide-react';
-import { useShallow } from 'zustand/react/shallow';
 import { Header } from '@/components/layout/Header';
 import { KanbanBoard } from '@/components/kanban/KanbanBoard';
 import { TaskModal } from '@/components/tasks/TaskModal';
-import { createTask, useTaskStore } from '@/stores/task-store';
-import type { Task, TaskStatus } from '@/types/task';
+import { useTaskStore } from '@/stores/task-store';
+import { getApiErrorMessage } from '@/lib/api';
+import type { CreateTaskInput, Task, TaskStatus } from '@/types/task';
 
 type Toast = { kind: 'success' | 'error'; message: string };
 
 export default function Home() {
   const tasks = useTaskStore((state) => state.tasks);
-  const { addTask, updateTask, deleteTask: deleteTaskFromStore } = useTaskStore(useShallow((state) => ({
-    addTask: state.addTask,
-    updateTask: state.updateTask,
-    deleteTask: state.deleteTask,
-  })));
+  const loadData = useTaskStore((state) => state.loadData);
+  const addTask = useTaskStore((state) => state.addTask);
+  const updateTask = useTaskStore((state) => state.updateTask);
+  const updateTaskStatus = useTaskStore((state) => state.updateTaskStatus);
+  const assignTask = useTaskStore((state) => state.assignTask);
+  const deleteTaskFromStore = useTaskStore((state) => state.deleteTask);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [newTaskStatus, setNewTaskStatus] = useState<TaskStatus>('TODO');
+  const [isSaving, setIsSaving] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deletingIds = useRef(new Set<number>());
+  const savingRef = useRef(false);
+
+  useEffect(() => {
+    void loadData().catch(() => undefined);
+  }, [loadData]);
 
   const notify = useCallback((message: string, kind: Toast['kind'] = 'success') => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -56,21 +64,51 @@ export default function Home() {
     setModalOpen(true);
   }
 
-  function saveTask(values: Omit<Task, 'id' | 'createdAt'>, id?: number) {
-    if (id !== undefined) {
-      updateTask(id, values);
-      notify('La tâche a bien été mise à jour.');
-    } else {
-      addTask(createTask(values));
-      notify('La tâche a bien été créée.');
+  async function saveTask(values: CreateTaskInput, id?: number): Promise<void> {
+    if (savingRef.current) return;
+    savingRef.current = true;
+    setIsSaving(true);
+    try {
+      if (id !== undefined) {
+        const currentTask = tasks.find((task) => task.id === id);
+        if (!currentTask) throw new Error('Cette tâche n’existe plus. Actualisez le tableau.');
+
+        if (values.status && values.status !== currentTask.status) {
+          const updatedStatus = await updateTaskStatus(id, values.status);
+          if (!updatedStatus) throw new Error('Une mise à jour du statut est déjà en cours.');
+        }
+        if (values.assigneeId !== undefined && values.assigneeId !== currentTask.assigneeId) {
+          await assignTask(id, values.assigneeId);
+        }
+
+        const fieldChanges = { title: values.title, description: values.description, priority: values.priority };
+        await updateTask(id, fieldChanges);
+        notify('La tâche a bien été mise à jour.');
+      } else {
+        await addTask(values);
+        notify('La tâche a bien été créée.');
+      }
+      setModalOpen(false);
+      setEditingTask(null);
+    } catch (error) {
+      notify(getApiErrorMessage(error), 'error');
+    } finally {
+      savingRef.current = false;
+      setIsSaving(false);
     }
-    setModalOpen(false);
-    setEditingTask(null);
   }
 
-  function deleteTask(task: Task) {
-    deleteTaskFromStore(task.id);
-    notify(`« ${task.title} » a été supprimée.`);
+  async function deleteTask(task: Task): Promise<void> {
+    if (deletingIds.current.has(task.id)) return;
+    deletingIds.current.add(task.id);
+    try {
+      await deleteTaskFromStore(task.id);
+      notify(`« ${task.title} » a été supprimée.`);
+    } catch (error) {
+      notify(getApiErrorMessage(error), 'error');
+    } finally {
+      deletingIds.current.delete(task.id);
+    }
   }
 
   const activeTaskCount = tasks.filter((task) => task.status !== 'DONE').length;
@@ -92,7 +130,7 @@ export default function Home() {
         />
         <footer className="page-footer"><span>© 2026 TaskFlow</span><span className="footer-status"><i /> Tout est à jour</span><span>Fait avec soin pour votre équipe</span></footer>
       </div>
-      <TaskModal open={modalOpen} task={editingTask} initialStatus={newTaskStatus} onClose={() => { setModalOpen(false); setEditingTask(null); }} onSave={saveTask} />
+      <TaskModal open={modalOpen} task={editingTask} initialStatus={newTaskStatus} isSaving={isSaving} onClose={() => { if (!isSaving) { setModalOpen(false); setEditingTask(null); } }} onSave={saveTask} />
       {toast && <div className={`toast toast-${toast.kind}`} role="status"><span>{toast.kind === 'success' ? <Check size={16} /> : <CircleX size={16} />}</span>{toast.message}</div>}
     </main>
   );

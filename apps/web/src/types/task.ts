@@ -1,12 +1,7 @@
 export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
 export type TaskPriority = 'LOW' | 'MEDIUM' | 'HIGH';
 
-export type User = {
-  id: number;
-  name: string;
-  initials: string;
-  color: string;
-};
+import type { User } from './user';
 
 export type Task = {
   id: number;
@@ -16,7 +11,12 @@ export type Task = {
   priority: TaskPriority;
   assigneeId: number | null;
   createdAt: string;
+  updatedAt?: string;
+  assignee?: User | null;
 };
+
+export type CreateTaskInput = Pick<Task, 'title'> & Partial<Pick<Task, 'description' | 'status' | 'priority' | 'assigneeId'>>;
+export type UpdateTaskInput = Partial<CreateTaskInput>;
 
 export const taskStatuses: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];
 export const taskPriorities: TaskPriority[] = ['LOW', 'MEDIUM', 'HIGH'];

@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardList } from 'lucide-react';
+import { ClipboardList, RefreshCw } from 'lucide-react';
 import { useShallow } from 'zustand/react/shallow';
 import { KanbanColumn } from './KanbanColumn';
 import { selectFilteredTasks, useTaskStore } from '@/stores/task-store';
@@ -14,10 +14,15 @@ type KanbanBoardProps = {
 
 export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
   const tasks = useTaskStore(useShallow(selectFilteredTasks));
+  const isLoading = useTaskStore((state) => state.isLoading);
+  const error = useTaskStore((state) => state.error);
+  const loadData = useTaskStore((state) => state.loadData);
   const hasActiveFilters = useTaskStore((state) => Boolean(
     state.search || state.statusFilter !== 'ALL' || state.assigneeFilter !== 'ALL',
   ));
   const noMatchingTasks = hasActiveFilters && tasks.length === 0;
+  const showInitialLoading = isLoading && tasks.length === 0;
+  const showInitialError = Boolean(error) && tasks.length === 0 && !isLoading;
 
   return (
     <div className="board-wrap" id="board">
@@ -25,8 +30,14 @@ export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
         <div><span className="board-summary-title">Vue d’ensemble</span><span className="board-summary-dot">·</span><span className="board-summary-subtitle">{tasks.length} tâche{tasks.length > 1 ? 's' : ''} affichée{tasks.length > 1 ? 's' : ''}</span></div>
         <span className="board-updated">Dernière mise à jour <strong>à l’instant</strong></span>
       </div>
-      {noMatchingTasks ? (
+      {showInitialLoading ? (
+        <div className="board-empty" role="status"><span className="board-empty-icon"><RefreshCw size={21} className="animate-spin" /></span><h2>Chargement des tâches</h2><p>Récupération des tâches et des utilisateurs…</p></div>
+      ) : showInitialError ? (
+        <div className="board-empty" role="alert"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Connexion à l’API impossible</h2><p>{error}</p><button type="button" className="primary-button" onClick={() => { void loadData().catch(() => undefined); }}>Réessayer</button></div>
+      ) : noMatchingTasks ? (
         <div className="board-empty"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Aucun résultat</h2><p>Essayez de modifier vos filtres ou votre recherche.</p></div>
+      ) : tasks.length === 0 ? (
+        <div className="board-empty"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Aucune tâche pour le moment</h2><p>Créez une tâche pour commencer à organiser votre projet.</p><button type="button" className="primary-button" onClick={() => onCreate('TODO')}>Créer une tâche</button></div>
       ) : (
         <div className="kanban-board">
           {taskStatuses.map((status) => (
