@@ -1,10 +1,11 @@
-import type { Task, User } from '@/types/task';
+import type { Task } from '../types/task';
+import type { User } from '../types/user';
 
 export const users: User[] = [
-  { id: 1, name: 'Mamy Hajaina', initials: 'MH', color: 'lavender' },
-  { id: 2, name: 'Toky Andria', initials: 'TA', color: 'peach' },
-  { id: 3, name: 'Julien Rakoto', initials: 'JR', color: 'blue' },
-  { id: 4, name: 'Sarah Naina', initials: 'SN', color: 'mint' },
+  { id: 1, name: 'Mamy Hajaina', email: 'mamy@example.test', initials: 'MH', color: 'lavender' },
+  { id: 2, name: 'Toky Andria', email: 'toky@example.test', initials: 'TA', color: 'peach' },
+  { id: 3, name: 'Julien Rakoto', email: 'julien@example.test', initials: 'JR', color: 'blue' },
+  { id: 4, name: 'Sarah Naina', email: 'sarah@example.test', initials: 'SN', color: 'mint' },
 ];
 
 export const initialTasks: Task[] = [

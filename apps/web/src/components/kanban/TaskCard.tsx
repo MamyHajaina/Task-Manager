@@ -1,6 +1,6 @@
 import { CalendarDays, Pencil, Trash2 } from 'lucide-react';
 import { Avatar } from '@/components/layout/Avatar';
-import { users } from '@/lib/mock-data';
+import { useTaskStore } from '@/stores/task-store';
 import { priorityLabels, statusLabels, type Task } from '@/types/task';
 
 type TaskCardProps = {
@@ -10,7 +10,7 @@ type TaskCardProps = {
 };
 
 export function TaskCard({ task, onEdit, onDelete }: TaskCardProps) {
-  const assignee = users.find((user) => user.id === task.assigneeId);
+  const assignee = useTaskStore((state) => state.users.find((user) => user.id === task.assigneeId));
 
   return (
     <article className="task-card">

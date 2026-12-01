@@ -1,4 +1,4 @@
-import type { User } from '@/types/task';
+import type { User } from '@/types/user';
 
 type AvatarProps = {
   user: User;
@@ -6,13 +6,16 @@ type AvatarProps = {
 };
 
 export function Avatar({ user, size = 'medium' }: AvatarProps) {
+  const initials = user.initials ?? user.name.split(' ').map((part) => part[0] ?? '').join('').slice(0, 2).toUpperCase();
+  const color = user.color ?? 'lavender';
+
   return (
     <span
       aria-label={user.name}
       title={user.name}
-      className={`avatar avatar-${user.color} avatar-${size}`}
+      className={`avatar avatar-${color} avatar-${size}`}
     >
-      {user.initials}
+      {initials}
     </span>
   );
 }

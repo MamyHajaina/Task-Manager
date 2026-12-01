@@ -11,17 +11,11 @@ export type User = {
 export type Task = {
   id: number;
   title: string;
-  description: string;
+  description: string | null;
   status: TaskStatus;
   priority: TaskPriority;
   assigneeId: number | null;
   createdAt: string;
-};
-
-export type TaskFilters = {
-  search: string;
-  status: TaskStatus | 'ALL';
-  assigneeId: number | 'ALL';
 };
 
 export const taskStatuses: TaskStatus[] = ['TODO', 'IN_PROGRESS', 'DONE'];

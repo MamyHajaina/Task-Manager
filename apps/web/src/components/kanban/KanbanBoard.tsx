@@ -1,16 +1,22 @@
+'use client';
+
 import { ClipboardList } from 'lucide-react';
+import { useShallow } from 'zustand/react/shallow';
 import { KanbanColumn } from './KanbanColumn';
+import { selectFilteredTasks, useTaskStore } from '@/stores/task-store';
 import { taskStatuses, type Task, type TaskStatus } from '@/types/task';
 
 type KanbanBoardProps = {
-  tasks: Task[];
   onCreate: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
-  hasActiveFilters: boolean;
 };
 
-export function KanbanBoard({ tasks, onCreate, onEdit, onDelete, hasActiveFilters }: KanbanBoardProps) {
+export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
+  const tasks = useTaskStore(useShallow(selectFilteredTasks));
+  const hasActiveFilters = useTaskStore((state) => Boolean(
+    state.search || state.statusFilter !== 'ALL' || state.assigneeFilter !== 'ALL',
+  ));
   const noMatchingTasks = hasActiveFilters && tasks.length === 0;
 
   return (

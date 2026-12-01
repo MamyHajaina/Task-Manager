@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check, ChevronDown, X } from 'lucide-react';
-import { users } from '@/lib/mock-data';
+import { useTaskStore } from '@/stores/task-store';
 import { priorityLabels, statusLabels, taskPriorities, taskStatuses, type Task, type TaskPriority, type TaskStatus } from '@/types/task';
 
 type TaskModalProps = {
@@ -29,6 +29,7 @@ export function TaskModal({ open, task, initialStatus, onClose, onSave }: TaskMo
 type TaskModalFormProps = Omit<TaskModalProps, 'open'>;
 
 function TaskModalForm({ task, initialStatus, onClose, onSave }: TaskModalFormProps) {
+  const users = useTaskStore((state) => state.users);
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
   const [status, setStatus] = useState<TaskStatus>(task?.status ?? initialStatus);
