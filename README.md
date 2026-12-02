@@ -136,6 +136,8 @@ npm run build
 
 Les tests frontend Vitest couvrent les actions et sélecteurs du store, les colonnes Kanban, les états visibles, et la validation et soumission du formulaire via Testing Library.
 
+Les tests unitaires Nest utilisent des mocks Prisma. `npm run test:e2e` crée une base SQLite temporaire sous le répertoire temporaire du système, y applique les migrations et supprime le dossier après l’exécution; la base de développement n’est pas utilisée.
+
 ## Fonctionnalités
 
 - Tableau avec les colonnes « À faire », « En cours » et « Terminé ».

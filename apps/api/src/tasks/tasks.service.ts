@@ -102,7 +102,7 @@ export class TasksService {
 
   private async ensureUserExists(id: number): Promise<void> {
     const user = await this.prisma.user.findUnique({ where: { id } });
-    if (!user) throw new BadRequestException(`Assignee ${id} does not exist`);
+    if (!user) throw new NotFoundException(`Assignee ${id} does not exist`);
   }
 
   private throwMappedPrismaError(error: unknown): never {
