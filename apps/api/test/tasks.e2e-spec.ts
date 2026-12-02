@@ -58,6 +58,17 @@ describe('Tasks API (e2e)', () => {
       .expect(200);
     expect(statusResponse.body.status).toBe('IN_PROGRESS');
 
+    const filteredResponse = await request(app.getHttpServer())
+      .get('/tasks')
+      .query({ status: 'IN_PROGRESS' })
+      .expect(200);
+    expect(filteredResponse.body).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: taskId, status: 'IN_PROGRESS' }),
+    ]));
+    expect(filteredResponse.body.every((task: { status: string }) => task.status === 'IN_PROGRESS')).toBe(true);
+
+    await request(app.getHttpServer()).get('/tasks').query({ status: 'INVALID' }).expect(400);
+
     await request(app.getHttpServer()).delete(`/tasks/${taskId}`).expect(204);
   });
 

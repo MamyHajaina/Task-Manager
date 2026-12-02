@@ -23,6 +23,25 @@ apps/
 
 Les services du frontend centralisent les routes REST. Le store charge les tâches et utilisateurs de l’API; il n’utilise pas de données fictives en cas d’erreur. Les filtres sont appliqués dans le navigateur. Le changement de statut met à jour l’affichage immédiatement et restaure l’ancien statut si l’API échoue.
 
+## Conception du backend
+
+Le backend suit l’architecture NestJS modulaire classique : `TasksModule` et `UsersModule` séparent les domaines, les controllers traduisent HTTP en appels de service, et `PrismaModule` centralise l’accès aux données. Cette séparation garde les règles métier dans les services et permet de les tester avec un mock Prisma sans ajouter une couche d’abstraction disproportionnée pour cette API.
+
+Le modèle `User` contient un identifiant auto-incrémenté, un nom, un email unique et une date de création. `Task` contient un identifiant auto-incrémenté, un titre requis (1 à 200 caractères, espaces de bord retirés), une description facultative (jusqu’à 5 000 caractères), un statut (`TODO`, `IN_PROGRESS`, `DONE`, par défaut `TODO`), une priorité (`LOW`, `MEDIUM`, `HIGH`, par défaut `MEDIUM`), une date de création, une date de mise à jour et une assignation facultative. `assigneeId` référence `User`; supprimer un utilisateur laisse la tâche en place et met son assignation à `null`.
+
+Un `ValidationPipe` global transforme les paramètres, retire les propriétés inconnues et les rejette; les violations DTO retournent HTTP 400 avec les messages de validation. L’API autorise en CORS l’origine configurée par `FRONTEND_ORIGIN` (par défaut `http://localhost:3000`).
+
+| Méthode et URL | Résultat |
+| --- | --- |
+| `GET /tasks` | `200`; filtres optionnels `status`, `priority`, `assigneeId`, `search` et tri |
+| `GET /tasks/:id` | `200`, ou `404` si la tâche n’existe pas |
+| `POST /tasks` | `201`; `400` si le DTO est invalide, `404` si l’utilisateur assigné n’existe pas |
+| `PATCH /tasks/:id` | `200`; `400` si le DTO est invalide, `404` si la tâche ou l’utilisateur assigné n’existe pas |
+| `PATCH /tasks/:id/status` | `200`; `400` si le statut est invalide, `404` si la tâche n’existe pas |
+| `PATCH /tasks/:id/assign` | `200`; `400` si l’identifiant est invalide, `404` si la tâche ou la personne n’existe pas |
+| `DELETE /tasks/:id` | `204`, ou `404` si la tâche n’existe pas |
+| `GET /users` | `200` avec les personnes assignables |
+
 ## Organisation du frontend
 
 Le frontend est découpé par responsabilité : `components/` regroupe l’interface réutilisable et les interactions, `services/` centralise les appels HTTP, `stores/` porte les données client et les actions Zustand, `types/` aligne les contrats TypeScript sur l’API, et `lib/` contient les utilitaires partagés. La page Server Component récupère tâches et utilisateurs avant de les transmettre au client. Un provider crée un store Zustand isolé par tableau afin que le rendu serveur ne partage pas les données entre requêtes. Le middleware `persist` conserve les filtres locaux. Les tâches filtrées restent calculées via un sélecteur et ne sont pas stockées en double.
