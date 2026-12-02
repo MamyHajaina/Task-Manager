@@ -19,6 +19,7 @@ export class TasksService {
     return this.prisma.task.findMany({
       where: {
         ...(query.status ? { status: query.status } : {}),
+        ...(query.priority ? { priority: query.priority } : {}),
         ...(query.assigneeId !== undefined
           ? { assigneeId: query.assigneeId }
           : {}),
@@ -27,7 +28,7 @@ export class TasksService {
           : {}),
       },
       include: taskInclude,
-      orderBy: { createdAt: 'desc' },
+      orderBy: { [query.sortBy ?? 'createdAt']: query.sortOrder ?? 'desc' },
     });
   }
 

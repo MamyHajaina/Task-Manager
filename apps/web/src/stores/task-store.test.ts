@@ -10,7 +10,7 @@ vi.mock('../services/user-service', () => ({ userService: { getUsers: vi.fn() } 
 
 import { taskService } from '../services/task-service';
 import { userService } from '../services/user-service';
-import { selectFilteredTasks, useTaskStore } from './task-store';
+import { createTaskStore, selectFilteredTasks, useTaskStore } from './task-store';
 import type { Task } from '../types/task';
 import type { User } from '../types/user';
 
@@ -26,7 +26,7 @@ const tasks: Task[] = [
 
 function resetStore() {
   useTaskStore.setState({
-    tasks: [], users: [], search: '', statusFilter: 'ALL', assigneeFilter: 'ALL',
+    tasks: [], users: [], search: '', priorityFilter: 'ALL', assigneeFilter: 'ALL',
     isLoading: false, error: null, pendingStatusIds: [], isTaskModalOpen: false,
     editingTaskId: null, newTaskStatus: 'TODO',
   });
@@ -47,6 +47,7 @@ describe('useTaskStore', () => {
     expect(useTaskStore.getState().tasks).toEqual(tasks);
     expect(useTaskStore.getState().users).toEqual(users);
     expect(useTaskStore.getState().isLoading).toBe(false);
+    expect(taskService.getTasks).toHaveBeenCalledWith({ sortBy: 'createdAt', sortOrder: 'desc' });
   });
 
   it('met le statut à jour immédiatement, puis le restaure si l’API échoue', async () => {
@@ -61,7 +62,7 @@ describe('useTaskStore', () => {
   });
 
   it('dérive les filtres de recherche, statut et personne assignée', () => {
-    useTaskStore.setState({ tasks, search: 'COMPTE', statusFilter: 'IN_PROGRESS', assigneeFilter: '2' });
+    useTaskStore.setState({ tasks, search: 'COMPTE', priorityFilter: 'MEDIUM', assigneeFilter: '2' });
 
     expect(selectFilteredTasks(useTaskStore.getState()).map((task) => task.id)).toEqual([102]);
     expect(useTaskStore.getState().tasks).toHaveLength(3);
@@ -75,5 +76,13 @@ describe('useTaskStore', () => {
     expect(useTaskStore.getState()).toMatchObject({ isTaskModalOpen: true, editingTaskId: 102 });
     useTaskStore.getState().closeTaskModal();
     expect(useTaskStore.getState().isTaskModalOpen).toBe(false);
+  });
+
+  it('initialise un store isolé avec les données fournies par le Server Component', () => {
+    const serverLoadedStore = createTaskStore({ tasks, users });
+
+    expect(serverLoadedStore.getState().tasks).toEqual(tasks);
+    expect(serverLoadedStore.getState().users).toEqual(users);
+    expect(serverLoadedStore.persist.getOptions().name).toBe('taskflow-filters');
   });
 });

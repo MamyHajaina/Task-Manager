@@ -6,7 +6,9 @@ TaskFlow est une application de gestion de tâches Kanban développée pour un t
 
 - Next.js App Router, React et TypeScript pour l’interface.
 - Zustand pour l’état partagé, la recherche et les filtres locaux.
+- `@dnd-kit/core` pour le glisser-déposer entre colonnes.
 - NestJS et TypeScript pour l’API REST.
+- `@nestjs/swagger` pour la documentation OpenAPI de l’API.
 - Prisma et SQLite pour la persistance.
 - Jest et Supertest pour les tests backend.
 - Vitest et Testing Library pour les tests frontend du store et des composants React.
@@ -23,11 +25,11 @@ Les services du frontend centralisent les routes REST. Le store charge les tâch
 
 ## Organisation du frontend
 
-Le frontend est découpé par responsabilité : `components/` regroupe l’interface réutilisable et les interactions, `services/` centralise les appels HTTP, `stores/` porte les données client et les actions Zustand, `types/` aligne les contrats TypeScript sur l’API, et `lib/` contient les utilitaires partagés. La page assemble ces composants sans dupliquer leur logique. Les filtres sont calculés par un sélecteur à partir des tâches et filtres du store; les données filtrées ne sont pas stockées séparément. La modale est également pilotée par Zustand pour rendre son état accessible à l’ensemble de l’interface.
+Le frontend est découpé par responsabilité : `components/` regroupe l’interface réutilisable et les interactions, `services/` centralise les appels HTTP, `stores/` porte les données client et les actions Zustand, `types/` aligne les contrats TypeScript sur l’API, et `lib/` contient les utilitaires partagés. La page Server Component récupère tâches et utilisateurs avant de les transmettre au client. Un provider crée un store Zustand isolé par tableau afin que le rendu serveur ne partage pas les données entre requêtes. Le middleware `persist` conserve les filtres locaux. Les tâches filtrées restent calculées via un sélecteur et ne sont pas stockées en double.
 
 ## Prérequis
 
-- Node.js 24.9 ou supérieur (Jest 30 requiert cette prise en charge ESM; vérifié avec Node.js 24.11).
+- Node.js 24.15 ou supérieur et npm (les outils NestJS 12 déclarent cette version minimale; les builds locaux ont aussi été vérifiés avec Node.js 24.11).
 - npm.
 
 ## Installation
@@ -101,6 +103,18 @@ npm run dev
 
 Le frontend est disponible sur [http://localhost:3000](http://localhost:3000), l’API sur [http://localhost:3001](http://localhost:3001).
 
+La documentation interactive OpenAPI est disponible sur [http://localhost:3001/api/docs](http://localhost:3001/api/docs) hors production. Le tri des tâches accepte `sortBy=createdAt|title|priority` et `sortOrder=asc|desc`.
+
+## Lancer avec Docker Compose
+
+Depuis la racine du dépôt :
+
+```bash
+docker compose up --build
+```
+
+Compose construit les deux applications, applique les migrations, insère les utilisateurs initiaux et conserve SQLite dans le volume `task-manager-data`. Le frontend est servi sur le port 3000, l’API sur 3001 et Swagger sur [http://localhost:3001/api/docs](http://localhost:3001/api/docs).
+
 ## Tests et vérifications
 
 ```bash
@@ -128,8 +142,13 @@ Les tests frontend Vitest couvrent les actions et sélecteurs du store, les colo
 - Chargement des tâches et des utilisateurs depuis l’API.
 - Création, modification, suppression, assignation et désassignation de tâches.
 - Mise à jour optimiste du statut avec rollback en cas d’échec API.
-- Confirmation avant suppression d’une tâche.
-- Recherche par titre et filtres combinables par statut et utilisateur assigné.
+- Recherche par titre et filtres combinables par priorité et utilisateur assigné.
+- Déplacement entre statuts par boutons précédent/suivant sur chaque carte.
+- Glisser-déposer accessible au clavier et à la souris entre les colonnes.
+- Dialogue personnalisé avec confirmation avant suppression.
+- Tri API configurable avec `sortBy=createdAt|title|priority` et `sortOrder=asc|desc` (par défaut : date de création décroissante).
+- Persistance des filtres de recherche, de priorité et de personne assignée via Zustand.
+- Premier chargement des tâches et utilisateurs par un Server Component Next.js.
 - États de chargement, erreur avec nouvelle tentative, liste vide et résultats de recherche vides.
 - Modale de création et de modification avec validation du titre.
 - Colonnes Kanban défilables horizontalement sur tablette et mobile.

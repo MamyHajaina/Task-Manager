@@ -4,15 +4,15 @@ import { useShallow } from 'zustand/react/shallow';
 import { ChevronDown, SlidersHorizontal, UsersRound } from 'lucide-react';
 import { Avatar } from '@/components/layout/Avatar';
 import { useTaskStore } from '@/stores/task-store';
-import type { TaskStatus } from '@/types/task';
+import { priorityLabels, taskPriorities, type TaskPriority } from '@/types/task';
 
 export function TaskFilters() {
-  const { users, statusFilter, assigneeFilter } = useTaskStore(useShallow((state) => ({
+  const { users, priorityFilter, assigneeFilter } = useTaskStore(useShallow((state) => ({
     users: state.users,
-    statusFilter: state.statusFilter,
+    priorityFilter: state.priorityFilter,
     assigneeFilter: state.assigneeFilter,
   })));
-  const setStatusFilter = useTaskStore((state) => state.setStatusFilter);
+  const setPriorityFilter = useTaskStore((state) => state.setPriorityFilter);
   const setAssigneeFilter = useTaskStore((state) => state.setAssigneeFilter);
   const selectedUser = users.find((user) => String(user.id) === assigneeFilter);
 
@@ -32,16 +32,14 @@ export function TaskFilters() {
         </select>
         <ChevronDown size={14} className="select-chevron" />
       </label>
-      <label className="select-wrap status-filter">
+      <label className="select-wrap priority-filter">
         <select
-          aria-label="Filtrer par statut"
-          value={statusFilter}
-          onChange={(event) => setStatusFilter(event.target.value as TaskStatus | 'ALL')}
+          aria-label="Filtrer par priorité"
+          value={priorityFilter}
+          onChange={(event) => setPriorityFilter(event.target.value as TaskPriority | 'ALL')}
         >
-          <option value="ALL">Tous les statuts</option>
-          <option value="TODO">À faire</option>
-          <option value="IN_PROGRESS">En cours</option>
-          <option value="DONE">Terminé</option>
+          <option value="ALL">Toutes les priorités</option>
+          {taskPriorities.map((priority) => <option value={priority} key={priority}>{priorityLabels[priority]}</option>)}
         </select>
         <ChevronDown size={14} className="select-chevron" />
       </label>

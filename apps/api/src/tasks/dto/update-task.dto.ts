@@ -10,9 +10,11 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 
 export class UpdateTaskDto {
   @IsOptional()
+  @ApiPropertyOptional({ example: 'Mettre à jour le site', maxLength: 200 })
   @IsString()
   @Transform(({ value }: { value: unknown }) =>
     typeof value === 'string' ? value.trim() : value,
@@ -22,19 +24,23 @@ export class UpdateTaskDto {
   title?: string;
 
   @IsOptional()
+  @ApiPropertyOptional({ example: 'Préparer le support et les notes.', maxLength: 5000, nullable: true })
   @IsString()
   @MaxLength(5000)
   description?: string | null;
 
   @IsOptional()
+  @ApiPropertyOptional({ enum: TaskStatus })
   @IsEnum(TaskStatus)
   status?: TaskStatus;
 
   @IsOptional()
+  @ApiPropertyOptional({ enum: TaskPriority })
   @IsEnum(TaskPriority)
   priority?: TaskPriority;
 
   @ValidateIf((_object, value) => value !== undefined && value !== null)
+  @ApiPropertyOptional({ type: Number, nullable: true, example: 1 })
   @IsInt()
   @Min(1)
   assigneeId?: number | null;

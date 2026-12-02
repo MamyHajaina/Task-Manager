@@ -1,9 +1,14 @@
 import { api } from '@/lib/api';
 import type { CreateTaskInput, Task, TaskStatus, UpdateTaskInput } from '@/types/task';
 
+export type TaskQuery = {
+  sortBy?: 'createdAt' | 'title' | 'priority';
+  sortOrder?: 'asc' | 'desc';
+};
+
 export const taskService = {
-  async getTasks(): Promise<Task[]> {
-    const response = await api.get<Task[]>('/tasks');
+  async getTasks(params?: TaskQuery): Promise<Task[]> {
+    const response = await api.get<Task[]>('/tasks', { params });
     return response.data;
   },
 

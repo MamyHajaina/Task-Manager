@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { KanbanBoard } from './KanbanBoard';
 import { useTaskStore } from '@/stores/task-store';
@@ -12,10 +12,10 @@ const tasks: Task[] = [
   { id: 3, title: 'Archiver les notes', description: null, status: 'DONE', priority: 'LOW', assigneeId: null, createdAt: '2026-05-03T00:00:00.000Z' },
 ];
 
-const callbacks = { onCreate: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn() };
+const callbacks = { onCreate: vi.fn(), onEdit: vi.fn(), onDelete: vi.fn(), onMove: vi.fn() };
 
 describe('KanbanBoard', () => {
-  beforeEach(() => useTaskStore.setState({ tasks, users, search: '', statusFilter: 'ALL', assigneeFilter: 'ALL', isLoading: false, error: null }));
+  beforeEach(() => useTaskStore.setState({ tasks, users, search: '', priorityFilter: 'ALL', assigneeFilter: 'ALL', isLoading: false, error: null }));
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
   it('affiche les trois colonnes, leurs comptes et les détails des cartes', () => {
@@ -29,6 +29,8 @@ describe('KanbanBoard', () => {
     expect(screen.getByText('Vérifier le planning')).toBeTruthy();
     expect(screen.getByText('Aina')).toBeTruthy();
     expect(screen.getAllByText('1')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Déplacer Préparer le lancement vers le statut suivant' }));
+    expect(callbacks.onMove).toHaveBeenCalledWith(tasks[0], 'IN_PROGRESS');
   });
 
   it('affiche un état de chargement, une erreur et un état vide', () => {

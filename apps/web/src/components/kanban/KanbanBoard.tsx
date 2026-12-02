@@ -1,6 +1,7 @@
 'use client';
 
 import { ClipboardList, RefreshCw } from 'lucide-react';
+import { closestCorners, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
 import { useShallow } from 'zustand/react/shallow';
 import { KanbanColumn } from './KanbanColumn';
 import { selectFilteredTasks, useTaskStore } from '@/stores/task-store';
@@ -10,19 +11,28 @@ type KanbanBoardProps = {
   onCreate: (status: TaskStatus) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
+  onMove: (task: Task, status: TaskStatus) => void;
 };
 
-export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
+export function KanbanBoard({ onCreate, onEdit, onDelete, onMove }: KanbanBoardProps) {
   const tasks = useTaskStore(useShallow(selectFilteredTasks));
   const isLoading = useTaskStore((state) => state.isLoading);
   const error = useTaskStore((state) => state.error);
   const fetchTasks = useTaskStore((state) => state.fetchTasks);
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }), useSensor(KeyboardSensor));
   const hasActiveFilters = useTaskStore((state) => Boolean(
-    state.search || state.statusFilter !== 'ALL' || state.assigneeFilter !== 'ALL',
+    state.search || state.priorityFilter !== 'ALL' || state.assigneeFilter !== 'ALL',
   ));
   const noMatchingTasks = hasActiveFilters && tasks.length === 0;
   const showInitialLoading = isLoading && tasks.length === 0;
   const showInitialError = Boolean(error) && tasks.length === 0 && !isLoading;
+
+  function handleDragEnd(event: DragEndEvent) {
+    if (!event.over) return;
+    const task = tasks.find((item) => item.id === Number(event.active.id));
+    const status = String(event.over.id);
+    if (task && task.status !== status && taskStatuses.includes(status as TaskStatus)) onMove(task, status as TaskStatus);
+  }
 
   return (
     <div className="board-wrap" id="board">
@@ -39,6 +49,7 @@ export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
       ) : tasks.length === 0 ? (
         <div className="board-empty"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Aucune tâche pour le moment</h2><p>Créez une tâche pour commencer à organiser votre projet.</p><button type="button" className="primary-button" onClick={() => onCreate('TODO')}>Créer une tâche</button></div>
       ) : (
+        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
         <div className="kanban-board">
           {taskStatuses.map((status) => (
             <KanbanColumn
@@ -48,9 +59,11 @@ export function KanbanBoard({ onCreate, onEdit, onDelete }: KanbanBoardProps) {
               onCreate={onCreate}
               onEdit={onEdit}
               onDelete={onDelete}
+              onMove={onMove}
             />
           ))}
         </div>
+        </DndContext>
       )}
     </div>
   );
