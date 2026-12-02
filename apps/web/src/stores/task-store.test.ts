@@ -47,7 +47,7 @@ describe('useTaskStore', () => {
     expect(useTaskStore.getState().tasks).toEqual(tasks);
     expect(useTaskStore.getState().users).toEqual(users);
     expect(useTaskStore.getState().isLoading).toBe(false);
-    expect(taskService.getTasks).toHaveBeenCalledWith({ sortBy: 'createdAt', sortOrder: 'desc' });
+    expect(taskService.getTasks).toHaveBeenCalledWith();
   });
 
   it('met le statut à jour immédiatement, puis le restaure si l’API échoue', async () => {

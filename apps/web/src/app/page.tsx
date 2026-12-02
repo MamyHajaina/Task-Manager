@@ -9,7 +9,7 @@ export default async function Home() {
 
   try {
     const [tasksResponse, usersResponse] = await Promise.all([
-      fetch(`${apiUrl}/tasks?sortBy=createdAt&sortOrder=desc`, { cache: 'no-store' }),
+      fetch(`${apiUrl}/tasks`, { cache: 'no-store' }),
       fetch(`${apiUrl}/users`, { cache: 'no-store' }),
     ]);
     if (!tasksResponse.ok || !usersResponse.ok) throw new Error('API indisponible');

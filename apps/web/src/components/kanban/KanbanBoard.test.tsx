@@ -33,6 +33,12 @@ describe('KanbanBoard', () => {
     expect(callbacks.onMove).toHaveBeenCalledWith(tasks[0], 'IN_PROGRESS');
   });
 
+  it('utilise un identifiant stable pour les instructions accessibles du glisser-déposer', () => {
+    render(<KanbanBoard {...callbacks} />);
+    expect(screen.getByRole('button', { name: 'Glisser Préparer le lancement' }).getAttribute('aria-describedby'))
+      .toBe('task-board');
+  });
+
   it('affiche un état de chargement, une erreur et un état vide', () => {
     useTaskStore.setState({ tasks: [], isLoading: true, error: null });
     const view = render(<KanbanBoard {...callbacks} />);

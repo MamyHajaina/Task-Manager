@@ -74,7 +74,7 @@ export function createTaskStore(initialData: InitialTaskData = { tasks: [], user
     set({ isLoading: true, error: null });
     const request: Promise<void> = Promise.all([
       userService.getUsers(),
-      taskService.getTasks({ sortBy: 'createdAt', sortOrder: 'desc' }),
+      taskService.getTasks(),
     ])
       .then(([users, tasks]) => {
         set({ users, tasks, error: null });

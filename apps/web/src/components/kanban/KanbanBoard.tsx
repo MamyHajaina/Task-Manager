@@ -49,7 +49,7 @@ export function KanbanBoard({ onCreate, onEdit, onDelete, onMove }: KanbanBoardP
       ) : tasks.length === 0 ? (
         <div className="board-empty"><span className="board-empty-icon"><ClipboardList size={22} /></span><h2>Aucune tâche pour le moment</h2><p>Créez une tâche pour commencer à organiser votre projet.</p><button type="button" className="primary-button" onClick={() => onCreate('TODO')}>Créer une tâche</button></div>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
+        <DndContext id="task-board" sensors={sensors} collisionDetection={closestCorners} onDragEnd={handleDragEnd}>
         <div className="kanban-board">
           {taskStatuses.map((status) => (
             <KanbanColumn
