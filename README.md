@@ -31,16 +31,16 @@ Le modèle `User` contient un identifiant auto-incrémenté, un nom, un email un
 
 Un `ValidationPipe` global transforme les paramètres, retire les propriétés inconnues et les rejette; les violations DTO retournent HTTP 400 avec les messages de validation. L’API autorise en CORS l’origine configurée par `FRONTEND_ORIGIN` (par défaut `http://localhost:3000`).
 
-| Méthode et URL | Résultat |
-| --- | --- |
-| `GET /tasks` | `200`; filtres optionnels `status`, `priority`, `assigneeId`, `search` et tri |
-| `GET /tasks/:id` | `200`, ou `404` si la tâche n’existe pas |
-| `POST /tasks` | `201`; `400` si le DTO est invalide, `404` si l’utilisateur assigné n’existe pas |
-| `PATCH /tasks/:id` | `200`; `400` si le DTO est invalide, `404` si la tâche ou l’utilisateur assigné n’existe pas |
-| `PATCH /tasks/:id/status` | `200`; `400` si le statut est invalide, `404` si la tâche n’existe pas |
-| `PATCH /tasks/:id/assign` | `200`; `400` si l’identifiant est invalide, `404` si la tâche ou la personne n’existe pas |
-| `DELETE /tasks/:id` | `204`, ou `404` si la tâche n’existe pas |
-| `GET /users` | `200` avec les personnes assignables |
+| Méthode et URL            | Résultat                                                                                     |
+| ------------------------- | -------------------------------------------------------------------------------------------- |
+| `GET /tasks`              | `200`; filtres optionnels `status`, `priority`, `assigneeId`, `search` et tri                |
+| `GET /tasks/:id`          | `200`, ou `404` si la tâche n’existe pas                                                     |
+| `POST /tasks`             | `201`; `400` si le DTO est invalide, `404` si l’utilisateur assigné n’existe pas             |
+| `PATCH /tasks/:id`        | `200`; `400` si le DTO est invalide, `404` si la tâche ou l’utilisateur assigné n’existe pas |
+| `PATCH /tasks/:id/status` | `200`; `400` si le statut est invalide, `404` si la tâche n’existe pas                       |
+| `PATCH /tasks/:id/assign` | `200`; `400` si l’identifiant est invalide, `404` si la tâche ou la personne n’existe pas    |
+| `DELETE /tasks/:id`       | `204`, ou `404` si la tâche n’existe pas                                                     |
+| `GET /users`              | `200` avec les personnes assignables                                                         |
 
 ## Organisation du frontend
 
@@ -185,3 +185,5 @@ Les tests unitaires Nest utilisent des mocks Prisma. `npm run test:e2e` crée un
 ## Utilisation de l’IA
 
 Une IA a servi d’outil d’assistance au développement, à la structuration du code, à la résolution de problèmes et à la préparation des tests et de la documentation. Le code produit a été adapté au projet et vérifié avec les commandes indiquées ci-dessus.
+
+## Temps passé est 5h.
